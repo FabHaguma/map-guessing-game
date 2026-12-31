@@ -1,12 +1,36 @@
-# React + Vite
+# Map Guessing Game
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+Spin the globe, find the countries and fill in the map, one continent at a time.
+Live at https://map-game.haguma.com
 
-Currently, two official plugins are available:
+- **Find it**: a country is named, tap it on the map (or drag its name there).
+- **Name it**: a country is highlighted, pick its name from four.
+- **Explore**: tap any country for its flag, capital and neighbours.
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Babel](https://babeljs.io/) for Fast Refresh
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/) for Fast Refresh
+Each mistake or hint cuts the points for that country, and the third shows the answer.
+Three first tries in a row double the points. Every region, mode and difficulty keeps its own
+progress in the browser; there is no server.
 
-## Expanding the ESLint configuration
+## Commands
 
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and [`typescript-eslint`](https://typescript-eslint.io) in your project.
+| Command | What it does |
+| --- | --- |
+| `npm run dev` | Start the game locally |
+| `npm test` | Test the rules, and that every country is on the map |
+| `npm run build:map` | Rebuild the map and flags after editing `src/data/countries.js` |
+| `npm run deploy` | Build and publish to GitHub Pages |
+
+## Where things are
+
+- `src/data/countries.js`: the countries, with capital and difficulty tier
+- `src/config/gameConfig.js`: regions, round sizes and points
+- `src/game/session.js`: the rules
+- `src/map/`: the globe, drawn on a canvas
+- `src/components/`: the interface
+
+## Credits
+
+Outlines from [Natural Earth](https://www.naturalearthdata.com) (public domain) via
+[world-atlas](https://github.com/topojson/world-atlas). Flags from
+[country-flag-icons](https://gitlab.com/catamphetamine/country-flag-icons) (MIT).
+Typeface: Bricolage Grotesque (OFL).

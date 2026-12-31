@@ -1,68 +1,59 @@
-// src/App.jsx
-import React, { useEffect } from 'react';
-import MapComponent from './components/MapComponent';
-import CountryListComponent from './components/CountryListComponent';
+import { useEffect, useLayoutEffect, useRef } from 'react';
 import useGameStore from './store/gameStore';
+import GamePanel from './components/GamePanel';
+import MapCanvas from './components/MapCanvas';
+import MapTools from './components/MapTools';
+import Notice from './components/Notice';
+import RegionTabs from './components/RegionTabs';
+import TopBar from './components/TopBar';
 import './App.css';
 
-function App() {
-  // Select individual state pieces for stability
-  const score = useGameStore(state => state.score);
-  const currentLevelCountryIdsLength = useGameStore(state => state.currentLevelCountryIds.length);
-  const allPlayableCountryIdsInSessionLength = useGameStore(state => state.allPlayableCountryIdsInSession.length);
-  const sessionCompleted = useGameStore(state => state.sessionCompleted);
-  const startNewSession = useGameStore(state => state.startNewSession); // Actions are generally stable
+export default function App() {
+  const mapRef = useRef(null);
+  const topRef = useRef(null);
+  const panelRef = useRef(null);
+  const start = useGameStore((s) => s.start);
 
-  // This useEffect ensures that if the store is somehow initialized without an active game
-  // (e.g., localStorage is cleared, or initial load before hydration logic fully runs),
-  // a new session is started. The onRehydrateStorage in Zustand handles persisted state.
-  useEffect(() => {
-    // Check if Zustand has initialized and if a game session needs to start
-    const storeInitialized = useGameStore.persist.hasHydrated(); // Check if hydration is complete
+  useEffect(() => { start(); }, [start]);
 
-    if (storeInitialized) {
-      // If hydrated and no game session, start one.
-      if (currentLevelCountryIdsLength === 0 && allPlayableCountryIdsInSessionLength === 0 && !sessionCompleted) {
-        console.log("App.jsx: No active game session found on mount after hydration, starting new session.");
-        startNewSession();
-      }
-    } else {
-      // If not hydrated yet, subscribe to onFinishHydration.
-      const unsub = useGameStore.persist.onFinishHydration(() => {
-        const s = useGameStore.getState(); // Get fresh state after hydration
-        if (s.currentLevelCountryIds.length === 0 && s.allPlayableCountryIdsInSession.length === 0 && !s.sessionCompleted) {
-          console.log("App.jsx: No active game session found on mount after onFinishHydration, starting new session.");
-          s.startNewSession();
-        }
-        unsub(); // Unsubscribe after the check to avoid multiple calls
+  // Tell the map how much of the screen the bars and the panel cover, so that it centres
+  // the globe in what is left.
+  useLayoutEffect(() => {
+    const measure = () => {
+      const top = topRef.current.getBoundingClientRect();
+      const panel = panelRef.current.getBoundingClientRect();
+      const beside = panel.width < window.innerWidth * 0.6;
+      mapRef.current?.setInsets({
+        top: Math.round(top.bottom) + 8,
+        right: 8,
+        bottom: beside ? 8 : Math.round(window.innerHeight - panel.top) + 8,
+        left: beside ? Math.round(panel.right) + 8 : 8,
       });
-
-      // Return a cleanup function to unsubscribe if the component unmounts before hydration finishes.
-      return () => {
-        unsub();
-      };
-    }
-  }, [startNewSession, currentLevelCountryIdsLength, allPlayableCountryIdsInSessionLength, sessionCompleted]);
-
-  const currentYear = new Date().getFullYear();
+    };
+    const observer = new ResizeObserver(measure);
+    observer.observe(topRef.current);
+    observer.observe(panelRef.current);
+    window.addEventListener('resize', measure);
+    return () => {
+      observer.disconnect();
+      window.removeEventListener('resize', measure);
+    };
+  }, []);
 
   return (
-    <div className="app-container">
-      <header className="app-header">
-        <h1>Map Guessing Game</h1>
-        <div className="score-display"> {/* Added a wrapper */}
-          Score: <span className="score-value">{score}</span>
-        </div>
-      </header>
-      <main className="game-area">
-        <CountryListComponent />
-        <MapComponent />
+    <div className="app">
+      <MapCanvas mapRef={mapRef} />
+      <div className="top" ref={topRef}>
+        <TopBar />
+        <RegionTabs />
+      </div>
+      <main className="panel" ref={panelRef}>
+        <GamePanel mapRef={mapRef} />
       </main>
-      <footer className="app-footer">
-        <p> Map Guessing Game © {currentYear} - By Fabrice Haguma</p>
-      </footer>
+      <div className="over-map">
+        <Notice />
+        <MapTools mapRef={mapRef} />
+      </div>
     </div>
   );
 }
-
-export default App;
